@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 工具安装智能体 — 远程操作台</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f7fa;
+    color: #1f2937;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+
+  /* Header */
+  .site-header {
+    background: #1e40af;
+    color: #fff;
+    padding: 20px 0;
+    text-align: center;
+  }
+  .site-header h1 { font-size: 1.5rem; margin-bottom: 8px; }
+  .site-header p  { font-size: 0.9rem; opacity: 0.9; }
+
+  /* Cards */
+  .card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .card h2 {
+    font-size: 1.15rem;
+    color: #111827;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #e5e7eb;
+  }
+
+  /* Tool selector */
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .tool-card {
+    border: 2px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 16px;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    user-select: none;
+    position: relative;
+  }
+  .tool-card:hover  { border-color: #93c5fd; box-shadow: 0 2px 8px rgba(59,130,246,0.08); }
+  .tool-card.selected {
+    border-color: #2563eb;
+    background: #eff6ff;
+    box-shadow: 0 2px 10px rgba(37,99,235,0.12);
+  }
+  .tool-card .tool-icon { font-size: 1.8rem; margin-bottom: 8px; }
+  .tool-card .tool-name { font-weight: 600; font-size: 1rem; margin-bottom: 4px; }
+  .tool-card .tool-meta { font-size: 0.8rem; color: #6b7280; }
+  .tool-card .check-mark {
+    position: absolute; top: 10px; right: 14px;
+    font-size: 1.2rem; color: #2563eb; font-weight: 700;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .tool-card.selected .check-mark { opacity: 1; }
+
+  /* Authorization checklist */
+  .auth-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .auth-item:last-child { border-bottom: none; }
+  .auth-item input[type="checkbox"] {
+    width: 20px; height: 20px; margin-top: 2px; accent-color: #2563eb;
+    flex-shrink: 0;
+  }
+  .auth-item label { font-size: 0.95rem; cursor: pointer; }
+  .auth-hint {
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.85rem;
+    color: #92400e;
+    margin-top: 12px;
+  }
+
+  /* Stepper */
+  .stepper {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 24px; position: relative;
+  }
+  .stepper::before {
+    content: '';
+    position: absolute; top: 18px; left: 30px; right: 30px;
+    height: 3px; background: #e5e7eb; z-index: 0;
+  }
+  .step-pill {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #e5e7eb; color: #6b7280;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 0.85rem;
+    position: relative; z-index: 1;
+    transition: background 0.3s, color 0.3s;
+  }
+  .step-pill.active   { background: #2563eb; color: #fff; }
+  .step-pill.done     { background: #059669; color: #fff; }
+  .step-pill.failed   { background: #dc2626; color: #fff; }
+  .step-labels {
+    display: flex; justify-content: space-between;
+    margin-top: 6px; font-size: 0.75rem; color: #6b7280;
+  }
+
+  /* Step panel */
+  .step-panel { display: none; }
+  .step-panel.visible { display: block; }
+  .step-panel h3 { font-size: 1rem; margin-bottom: 12px; color: #111827; }
+
+  .cmd-block {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+    font-size: 0.85rem;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-bottom: 16px;
+    border: 1px solid #1e293b;
+  }
+  .cmd-label {
+    display: inline-block;
+    background: #2563eb;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px;
+    border: none; border-radius: 8px;
+    font-size: 0.95rem; font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary  { background: #2563eb; color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+  .btn-success  { background: #059669; color: #fff; }
+  .btn-success:hover:not(:disabled) { background: #047857; }
+  .btn-danger   { background: #dc2626; color: #fff; }
+  .btn-danger:hover:not(:disabled)  { background: #b91c1c; }
+  .btn-secondary { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
+  .btn-secondary:hover:not(:disabled) { background: #e5e7eb; }
+  .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  /* Rollback */
+  .rollback-block {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 14px;
+    margin-top: 16px;
+    font-size: 0.9rem;
+    color: #991b1b;
+  }
+  .rollback-block h4 { font-size: 0.9rem; margin-bottom: 6px; color: #7f1d1d; }
+
+  /* Pricing */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .pricing-card {
+    border: 2px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 18px;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .pricing-card.recommended { border-color: #2563eb; background: #eff6ff; }
+  .pricing-card .tier-name  { font-weight: 600; font-size: 1rem; margin-bottom: 6px; }
+  .pricing-card .tier-price { font-size: 1.5rem; font-weight: 700; color: #2563eb; margin-bottom: 4px; }
+  .pricing-card .tier-price small { font-size: 0.75rem; color: #6b7280; font-weight: 400; }
+  .pricing-card .tier-note  { font-size: 0.8rem; color: #6b7280; margin-bottom: 8px; }
+  .pricing-card .tier-tag {
+    display: inline-block;
+    background: #2563eb; color: #fff;
+    font-size: 0.7rem; padding: 2px 8px; border-radius: 999px;
+    margin-top: 4px;
+  }
+
+  /* Output panel */
+  .output-panel textarea {
+    width: 100%; min-height: 200px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px; padding: 12px;
+    font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+    font-size: 0.82rem; resize: vertical;
+  }
+
+  /* Utility */
+  .hidden { display: none !important; }
+  .text-sm { font-size: 0.85rem; }
+  .text-muted { color: #6b7280; }
+  .mt-4 { margin-top: 16px; }
+  .mt-2 { margin-top: 8px; }
+  .mb-2 { margin-bottom: 8px; }
+  .divider { border: none; border-top: 1px solid #e5e7eb; margin: 20px 0; }
+
+  /* Nav tabs */
+  .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .nav-tab {
+    padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    font-size: 0.9rem; font-weight: 500;
+    background: #e5e7eb; color: #374151; border: none;
+    transition: background 0.2s;
+  }
+  .nav-tab.active { background: #2563eb; color: #fff; }
+  .nav-tab:hover:not(.active) { background: #d1d5db; }
+
+  .alert {
+    background: #eff6ff; border: 1px solid #bfdbfe;
+    border-radius: 8px; padding: 12px 16px;
+    font-size: 0.9rem; color: #1e40af;
+  }
+  .alert-warn {
+    background: #fef3c7; border-color: #fde68a; color: #92400e;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 0.78rem;
+    color: #9ca3af;
+    padding: 20px 0 40px;
+  }
+</style>
+</head>
+<body>
+
+<div class="site-header">
+  <div class="container">
+    <h1>🖥️ AI 工具安装智能体 — 远程操作台</h1>
+    <p>⚠️ 这是远程会话的操作台。所有安装动作发生在<strong>客户机器上</strong>，本页<strong>不会自动执行任何命令</strong>。每一步都需要操作员点击确认后才进入下一步。</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 步骤导航 -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-tab="step-select">① 选工具</button>
+    <button class="nav-tab" data-tab="step-auth">② 授权确认</button>
+    <button class="nav-tab" data-tab="step-install">③ 四步安装</button>
+    <button class="nav-tab" data-tab="step-output">④ 生成报告</button>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- ① 选工具                                                    -->
+  <!-- ============================================================ -->
+  <div id="tab-step-select" class="tab-content">
+    <div class="card">
+      <h2>选择需要安装的工具</h2>
+      <div class="text-muted text-sm mb-2">请勾选本次需要安装的工具。可多选。</div>
+      <div class="tool-grid" id="toolGrid">
+        <!-- JS 动态填充 -->
+      </div>
+      <div class="mt-4">
+        <button class="btn btn-primary" id="btnToAuth" disabled>
+          下一步：授权确认 →
+        </button>
+      </div>
+    </div>
+
+    <!-- 报价区 -->
+    <div class="card">
+      <h2>服务定价（建议价，待用户定）</h2>
+      <p class="text-sm text-muted mb-2">⚠️ 以下均为建议价，具体收费金额由双方确认后确定。</p>
+      <div class="pricing-grid" id="pricingGrid">
+        <!-- JS 动态填充 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- ② 授权确认                                                  -->
+  <!-- ============================================================ -->
+  <div id="tab-step-auth" class="tab-content hidden">
+    <div class="card">
+      <h2>授权确认清单</h2>
+      <p class="text-sm text-muted mb-2">请逐项阅读并勾选确认。全部勾选后才能进入安装流程。</p>
+
+      <div class="auth-item">
+        <input type="checkbox" id="auth1" />
+        <label for="auth1">我同意安装已选中的工具（<span id="authToolList">—</span>），并确认这些工具是我需要的。</label>
+      </div>
+      <div class="auth-item">
+        <input type="checkbox" id="auth2" />
+        <label for="auth2">我同意远程接入（操作员通过远程桌面软件接入我的电脑），并确认操作全程可由我监控和终止。</label>
+      </div>
+      <div class="auth-item">
+        <input type="checkbox" id="auth3" />
+        <label for="auth3">我理解所有密码和 API Key 需由<strong>我自己填写</strong>，操作员不会代填、不会存储。</label>
+      </div>
+      <div class="auth-item">
+        <input type="checkbox" id="auth4" />
+        <label for="auth4">我确认可以随时叫停安装过程，不会因中断产生额外费用。</label>
+      </div>
+
+      <div class="auth-hint">
+        🔒 <strong>安全承诺</strong>：所有下载链接均为官方源；安装前后提供回滚命令；操作全程可审计。
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-secondary" id="btnBackToSelect">← 返回选工具</button>
+        <button class="btn btn-primary" id="btnToInstall" disabled>
+          确认授权，进入安装流程 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- ③ 四步安装                                                  -->
+  <!-- ============================================================ -->
+  <div id="tab-step-install" class="tab-content hidden">
+    <div class="card">
+      <h2>安装执行区</h2>
+      <div class="stepper">
+        <div>
+          <div class="step-pill" data-step="1">1</div>
+          <div class="step-labels"><span>检测</span></div>
+        </div>
+        <div>
+          <div class="step-pill" data-step="2">2</div>
+          <div class="step-labels"><span>安装</span></div>
+        </div>
+        <div>
+          <div class="step-pill" data-step="3">3</div>
+          <div class="step-labels"><span>配置</span></div>
+        </div>
+        <div>
+          <div class="step-pill" data-step="4">4</div>
+          <div class="step-labels"><span>验证</span></div>
+        </div>
+      </div>
+
+      <!-- Tool tabs within install -->
+      <div class="nav-tabs" id="installToolTabs">
+        <!-- JS dynamic -->
+      </div>
+
+      <div id="installPanels">
+        <!-- JS dynamic -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- ④ 生成报告                                                  -->
+  <!-- ============================================================ -->
+  <div id="tab-step-output" class="tab-content hidden">
+    <div class="card">
+      <h2>生成报告与验收清单</h2>
+      <p class="text-sm text-muted mb-2">下方为本次安装的报告与验收清单内容，可下载为 Markdown 文件。</p>
+
+      <div class="alert" style="margin-bottom:16px;">
+        📋 <strong>交付物说明</strong>：每次服务完成需交付三件东西：(1) 安装报告（操作时间、每一步记录、结果）；(2) 验收清单（客户逐项确认）；(3) 7 天兜底说明（期限内安装出问题可联系修复）。
+      </div>
+
+      <div class="btn-group" style="margin-bottom:16px;">
+        <button class="btn btn-primary" id="btnDownloadReport">📄 下载安装报告</button>
+        <button class="btn btn-success" id="btnDownloadChecklist">📋 下载验收清单</button>
+        <button class="btn btn-secondary" id="btnReset">🔄 重新开始</button>
+      </div>
+
+      <div class="output-panel">
+        <textarea id="reportOutput" readonly placeholder="安装报告将显示在这里…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <footer>AI 工具安装智能体 — 工作台 v1.0 · 静态离线页 · 不连接任何外部服务</footer>
+</div>
+
+<script>
+// =====================================================================
+// 插件数据（从 src/plugins/*.json 原样引入，字段一字不改）
+// =====================================================================
+const PLUGINS = {
+  "claude-code": {
+    "tool_id": "claude-code",
+    "name": "Claude Code",
+    "category": "cli",
+    "install_method": "npm",
+    "prerequisites": [
+      { "name": "Node.js", "min_version": "待核实", "check_command": "node --version" },
+      { "name": "npm",     "min_version": "待核实", "check_command": "npm --version" }
+    ],
+    "steps": [
+      {
+        "order": 1, "step_type": "detect", "name": "检测 Node.js 和 npm 环境",
+        "description": "检查客户机器是否已安装 Node.js 和 npm，版本是否满足 @anthropic-ai/claude-code 的要求。",
+        "command": "node --version && npm --version",
+        "expected_output": "Node.js 版本号输出；npm 版本号输出",
+        "failure_action": "stop", "fallback": [], "rollback_command": "无", "status": "待核实"
+      },
+      {
+        "order": 2, "step_type": "install", "name": "全局安装 Claude Code",
+        "description": "通过 npm 全局安装 @anthropic-ai/claude-code。",
+        "command": "npm install -g @anthropic-ai/claude-code",
+        "expected_output": "命令无报错完成",
+        "failure_action": "stop", "fallback": [],
+        "rollback_command": "npm uninstall -g @anthropic-ai/claude-code", "status": "verified"
+      },
+      {
+        "order": 3, "step_type": "configure", "name": "确认 PATH 配置",
+        "description": "确认 claude 命令已在系统 PATH 中可用。",
+        "command": "which claude || where claude",
+        "expected_output": "输出 claude 可执行文件路径",
+        "failure_action": "stop", "fallback": [], "rollback_command": "无", "status": "待核实"
+      },
+      {
+        "order": 4, "step_type": "verify", "name": "验证安装",
+        "description": "运行 claude --version 确认工具可正常出版本号。",
+        "command": "claude --version",
+        "expected_output": "输出版本号，如 claude-code x.x.x",
+        "failure_action": "stop", "fallback": [],
+        "rollback_command": "npm uninstall -g @anthropic-ai/claude-code", "status": "verified"
+      }
+    ],
+    "rollback_command": "npm uninstall -g @anthropic-ai/claude-code",
+    "notes": "安装命令已核实。Node.js 最低版本、PATH 配置方式尚未核实。"
+  },
+  "n8n": {
+    "tool_id": "n8n",
+    "name": "n8n",
+    "category": "server",
+    "install_method": "docker",
+    "prerequisites": [
+      { "name": "Docker",  "min_version": "待核实", "check_command": "docker --version && docker info" },
+      { "name": "Node.js", "min_version": "待核实", "check_command": "node --version" }
+    ],
+    "steps": [
+      {
+        "order": 1, "step_type": "detect", "name": "检测 Docker 和 Node.js 环境",
+        "description": "检查 Docker 是否可用。若 Docker 不可用，检查 Node.js 是否满足 npm 安装路径的要求。",
+        "command": "docker --version",
+        "expected_output": "Docker 版本号输出",
+        "failure_action": "fallback", "fallback": ["node --version"],
+        "rollback_command": "无", "status": "待核实"
+      },
+      {
+        "order": 2, "step_type": "install", "name": "安装 n8n（Docker 优先，npm 备选）",
+        "description": "路径 A（Docker，优先）：运行官方 Docker 镜像，端口映射 5678。路径 B（npm，无 Docker 时）：通过 npm 全局安装 n8n。",
+        "command": "待核实",
+        "expected_output": "待核实",
+        "failure_action": "stop", "fallback": [
+          "docker run -d --name n8n -p 5678:5678 n8nio/n8n    # 镜像名和参数待核实",
+          "npm install -g n8n                                   # 包名待核实"
+        ],
+        "rollback_command": "路径 A 回滚：docker rm -f n8n\n路径 B 回滚：npm uninstall -g n8n",
+        "status": "待核实"
+      },
+      {
+        "order": 3, "step_type": "configure", "name": "配置端口与数据目录",
+        "description": "路径 A（Docker）：确认端口 5678 未被其他服务占用。路径 B（npm）：确认 n8n 数据目录已创建且可写。",
+        "command": "待核实",
+        "expected_output": "待核实",
+        "failure_action": "stop", "fallback": [], "rollback_command": "无", "status": "待核实"
+      },
+      {
+        "order": 4, "step_type": "verify", "name": "验证 n8n 可访问",
+        "description": "浏览器打开 http://localhost:5678，确认能看到 n8n 欢迎页面或登录页面。",
+        "command": "待核实",
+        "expected_output": "待核实",
+        "failure_action": "stop", "fallback": [],
+        "rollback_command": "路径 A 回滚：docker rm -f n8n\n路径 B 回滚：npm uninstall -g n8n",
+        "status": "待核实"
+      }
+    ],
+    "rollback_command": "路径 A：docker rm -f n8n；路径 B：npm uninstall -g n8n",
+    "notes": "Docker 优先。镜像名称、npm 包名、参数、Node.js 最低版本均尚未核实，标记为待核实。"
+  },
+  "cursor": {
+    "tool_id": "cursor",
+    "name": "Cursor",
+    "category": "desktop",
+    "install_method": "download",
+    "prerequisites": [
+      { "name": "操作系统版本", "min_version": "Windows 10+ / macOS 12+ / Ubuntu 20.04+", "check_command": "待核实" },
+      { "name": "磁盘空间",     "min_version": "约 300~500MB（安装包，待核实）",         "check_command": "待核实" }
+    ],
+    "steps": [
+      {
+        "order": 1, "step_type": "detect", "name": "检测操作系统与磁盘空间",
+        "description": "检查客户机器 OS 类型和版本是否满足要求，磁盘空间是否足够安装 Cursor。",
+        "command": "待核实",
+        "expected_output": "待核实",
+        "failure_action": "stop", "fallback": [], "rollback_command": "无", "status": "待核实"
+      },
+      {
+        "order": 2, "step_type": "install", "name": "下载并安装 Cursor",
+        "description": "从 Cursor 官网下载安装包：- Windows：.exe 安装包 - macOS：.dmg 安装包 - Linux：.AppImage 或 .deb（待核实具体格式）下载链接为模板占位。",
+        "command": "待核实",
+        "expected_output": "待核实",
+        "failure_action": "stop", "fallback": [],
+        "rollback_command": "无", "status": "待核实"
+      },
+      {
+        "order": 3, "step_type": "configure", "name": "首次启动与登录指引",
+        "description": "确认 Cursor 主窗口可打开。首次启动时引导客户自行登录账号，智能体不代填账号和密码。",
+        "command": "待核实",
+        "expected_output": "待核实",
+        "failure_action": "stop", "fallback": [], "rollback_command": "无", "status": "待核实"
+      },
+      {
+        "order": 4, "step_type": "verify", "name": "验证 Cursor 可正常启动",
+        "description": "打开 Cursor，确认编辑器界面正常加载；尝试打开一个项目文件夹，确认可正常访问。",
+        "command": "待核实",
+        "expected_output": "待核实",
+        "failure_action": "stop", "fallback": [],
+        "rollback_command": "无（桌面应用通过系统卸载方式移除，命令待核实）",
+        "status": "待核实"
+      }
+    ],
+    "rollback_command": "无（桌面应用通过系统卸载方式移除，命令待核实）",
+    "notes": "下载链接为官网下载页模板占位，未编造具体下载地址。"
+  }
+};
+
+// =====================================================================
+// 定价
+// =====================================================================
+const PRICING = [
+  { label: '基础安装包', price: '¥499',    note: '任选一款工具安装',      tag: '单工具' },
+  { label: '全套安装包', price: '¥899',    note: '三款工具全部安装',       tag: '全套推荐', recommended: true },
+  { label: '年度维护包', price: '¥199/年', note: '新增工具安装+版本更新提醒', tag: 'V2 功能' },
+];
+
+// =====================================================================
+// 应用状态
+// =====================================================================
+const state = {
+  selectedTools: [],       // tool_id[]
+  authChecks: { auth1:false, auth2:false, auth3:false, auth4:false },
+  installState: {},        // { tool_id: { currentStep: 1~4, failed: false, results: [] } }
+};
+
+// =====================================================================
+// DOM helper
+// =====================================================================
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+// =====================================================================
+// Tab 导航
+// =====================================================================
+function showTab(tabName) {
+  $$('.tab-content').forEach(el => el.classList.add('hidden'));
+  $$('.nav-tab').forEach(btn => btn.classList.remove('active'));
+  const target = $('#tab-' + tabName);
+  if (target) target.classList.remove('hidden');
+  const tabBtn = document.querySelector(`.nav-tab[data-tab="${tabName}"]`);
+  if (tabBtn) tabBtn.classList.add('active');
+}
+
+$$('.nav-tab').forEach(btn => {
+  btn.addEventListener('click', () => showTab(btn.dataset.tab));
+});
+
+// =====================================================================
+// ① 工具选择
+// =====================================================================
+function renderToolGrid() {
+  const grid = $('#toolGrid');
+  grid.innerHTML = '';
+  for (const [id, plugin] of Object.entries(PLUGINS)) {
+    const icon = plugin.category === 'cli' ? '💻' : plugin.category === 'desktop' ? '🖥️' : '🔧';
+    const card = document.createElement('div');
+    card.className = 'tool-card';
+    card.dataset.toolId = id;
+    card.innerHTML = `
+      <span class="check-mark">✓</span>
+      <div class="tool-icon">${icon}</div>
+      <div class="tool-name">${escapeHtml(plugin.name)}</div>
+      <div class="tool-meta">${escapeHtml(plugin.install_method.toUpperCase())} · ${escapeHtml(plugin.category)}</div>
+    `;
+    card.addEventListener('click', () => toggleTool(id));
+    grid.appendChild(card);
+  }
+}
+
+function toggleTool(id) {
+  const idx = state.selectedTools.indexOf(id);
+  if (idx >= 0) {
+    state.selectedTools.splice(idx, 1);
+  } else {
+    state.selectedTools.push(id);
+  }
+  updateToolSelectionUI();
+  updatePricing();
+  $('#btnToAuth').disabled = state.selectedTools.length === 0;
+}
+
+function updateToolSelectionUI() {
+  $$('.tool-card').forEach(card => {
+    card.classList.toggle('selected', state.selectedTools.includes(card.dataset.toolId));
+  });
+}
+
+function updatePricing() {
+  const count = state.selectedTools.length;
+  const grid = $('#pricingGrid');
+  grid.innerHTML = '';
+  for (const p of PRICING) {
+    const isRec = p.recommended ? 'recommended' : '';
+    const tag = p.tag ? `<span class="tier-tag">${escapeHtml(p.tag)}</span>` : '';
+    const card = document.createElement('div');
+    card.className = `pricing-card ${isRec}`;
+    card.innerHTML = `
+      <div class="tier-name">${escapeHtml(p.label)}</div>
+      <div class="tier-price">${escapeHtml(p.price)}<small>（建议价，待用户定）</small></div>
+      <div class="tier-note">${escapeHtml(p.note)}</div>
+      ${tag}
+    `;
+    grid.appendChild(card);
+  }
+}
+
+// =====================================================================
+// ② 授权确认
+// =====================================================================
+function renderAuthToolList() {
+  const names = state.selectedTools.map(id => PLUGINS[id]?.name || id).join('、');
+  $('#authToolList').textContent = names || '—';
+}
+
+function updateAuthChecks() {
+  ['auth1','auth2','auth3','auth4'].forEach(id => {
+    state.authChecks[id] = $(`#${id}`).checked;
+  });
+  const allChecked = Object.values(state.authChecks).every(v => v);
+  $('#btnToInstall').disabled = !allChecked;
+}
+
+['auth1','auth2','auth3','auth4'].forEach(id => {
+  $(`#${id}`).addEventListener('change', updateAuthChecks);
+});
+
+$('#btnToAuth').addEventListener('click', () => {
+  renderAuthToolList();
+  showTab('auth');
+});
+
+$('#btnBackToSelect').addEventListener('click', () => showTab('select'));
+
+$('#btnToInstall').addEventListener('click', () => {
+  initInstallState();
+  renderInstallTabs();
+  showTab('install');
+  switchInstallTool(state.selectedTools[0]);
+});
+
+// =====================================================================
+// ③ 四步安装
+// =====================================================================
+const STEP_TYPE_MAP = ['detect', 'install', 'configure', 'verify'];
+const STEP_LABEL_MAP = { detect: '环境检测', install: '安装', configure: '配置', verify: '验证' };
+
+function initInstallState() {
+  state.installState = {};
+  for (const id of state.selectedTools) {
+    state.installState[id] = {
+      currentStep: 1,
+      failed: false,
+      results: [], // { step, ok, command, output, error }
+    };
+  }
+}
+
+function renderInstallTabs() {
+  const tabsContainer = $('#installToolTabs');
+  const panelsContainer = $('#installPanels');
+  tabsContainer.innerHTML = '';
+  panelsContainer.innerHTML = '';
+
+  for (const id of state.selectedTools) {
+    const plugin = PLUGINS[id];
+    // Tab button
+    const tabBtn = document.createElement('button');
+    tabBtn.className = 'nav-tab';
+    tabBtn.dataset.tool = id;
+    tabBtn.textContent = plugin.name;
+    tabBtn.addEventListener('click', () => switchInstallTool(id));
+    tabsContainer.appendChild(tabBtn);
+
+    // Panel
+    const panel = document.createElement('div');
+    panel.className = 'step-panel';
+    panel.id = `install-panel-${id}`;
+    panel.innerHTML = buildInstallPanelHTML(id);
+    panelsContainer.appendChild(panel);
+
+    // Bind step buttons
+    const panelEl = panel;
+    panelEl.querySelectorAll('.btn-step').forEach(btn => {
+      btn.addEventListener('click', () => handleStepAction(id, btn.dataset.action));
+    });
+    panelEl.querySelector('.btn-fail-rollback')?.addEventListener('click', () => {
+      // already handled in handleStepAction
+    });
+  }
+}
+
+function switchInstallTool(id) {
+  // Update tab buttons
+  $$('#installToolTabs .nav-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tool === id);
+  });
+  // Update panels
+  $$('#installPanels .step-panel').forEach(panel => {
+    panel.classList.toggle('visible', panel.id === `install-panel-${id}`);
+  });
+  updateStepPills(id);
+}
+
+function buildInstallPanelHTML(id) {
+  const plugin = PLUGINS[id];
+  const s = state.installState[id];
+  let html = '';
+
+  for (let i = 1; i <= 4; i++) {
+    const stepType = STEP_TYPE_MAP[i - 1];
+    const stepDef = plugin.steps[i - 1];
+    const isCurrent = i === s.currentStep && !s.failed;
+    const isDone = i < s.currentStep || (s.failed && i >= s.currentStep);
+    const stepResult = s.results.find(r => r.step === i);
+
+    html += `<div class="step-section" id="step-section-${id}-${i}">`;
+    html += `<h3>步骤 ${i}：${escapeHtml(STEP_LABEL_MAP[stepType])} — ${escapeHtml(stepDef.name)}</h3>`;
+    html += `<div class="cmd-label">执行命令</div>`;
+    html += `<div class="cmd-block">${escapeHtml(stepDef.command)}</div>`;
+    html += `<div class="text-sm text-muted">预期输出：${escapeHtml(stepDef.expected_output || '待核实')}</div>`;
+
+    if (stepResult) {
+      html += renderStepResult(stepResult, stepDef);
+    }
+
+    if (isCurrent && !stepResult) {
+      html += `
+        <div class="btn-group">
+          <button class="btn btn-success btn-step" data-action="success">✔ 已执行，成功</button>
+          <button class="btn btn-danger btn-step" data-action="fail">✖ 执行失败</button>
+        </div>
+      `;
+    }
+
+    if (stepResult && !stepResult.ok && stepDef.rollback_command && stepDef.rollback_command !== '无') {
+      html += `
+        <div class="rollback-block">
+          <h4>⚠️ 回滚命令</h4>
+          <div class="cmd-block" style="background:#fff;color:#7f1d1d;border-color:#fecaca;font-size:0.8rem;">
+            ${escapeHtml(stepDef.rollback_command)}
+          </div>
+          <button class="btn btn-danger btn-fail-rollback mt-2" data-rollback="${escapeHtml(stepDef.rollback_command)}">
+            执行回滚命令
+          </button>
+        </div>
+      `;
+    }
+
+    html += `</div><hr class="divider" />`;
+  }
+
+  // Overall summary
+  html += renderOverallSummary(id, s);
+
+  return html;
+}
+
+function renderStepResult(stepResult, stepDef) {
+  const icon = stepResult.ok ? '✅' : '❌';
+  const label = stepResult.ok ? '成功' : '失败';
+  let html = `<div class="alert ${stepResult.ok ? '' : 'alert-warn'}" style="margin-top:12px;">`;
+  html += `<strong>${icon} 步骤结果：${label}</strong>`;
+  if (stepResult.output) {
+    html += `<br/>输出：<code>${escapeHtml(stepResult.output.slice(0, 300))}</code>`;
+  }
+  if (stepResult.error) {
+    html += `<br/>错误：<code>${escapeHtml(stepResult.error.slice(0, 300))}</code>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderOverallSummary(id, s) {
+  const plugin = PLUGINS[id];
+  const allOk = s.results.length === 4 && s.results.every(r => r.ok);
+  const inProgress = s.results.length < 4 && !s.failed;
+  const icon = allOk ? '✅' : s.failed ? '❌' : '🔄';
+  const text = allOk ? '全部步骤成功' : s.failed ? '安装失败' : '进行中';
+  let html = `<h3 class="mt-4">📊 ${escapeHtml(plugin.name)} — 安装总结</h3>`;
+  html += `<p>${icon} <strong>${text}</strong>（${s.results.length}/4 步完成）</p>`;
+  if (allOk) {
+    html += `<button class="btn btn-primary mt-2" id="btnDone-${id}">✔ 标记此工具安装完成</button>`;
+    setTimeout(() => {
+      const btn = $(`#btnDone-${id}`);
+      if (btn) btn.addEventListener('click', () => markToolDone(id));
+    }, 0);
+  }
+  return html;
+}
+
+function markToolDone(id) {
+  const allDone = state.selectedTools.every(tid => {
+    const s = state.installState[tid];
+    return s.results.length === 4 && s.results.every(r => r.ok);
+  });
+  if (allDone) {
+    showTab('output');
+    renderReportOutput();
+  } else {
+    alert('还有工具未完成安装，请继续。');
+  }
+}
+
+function handleStepAction(toolId, action) {
+  const s = state.installState[toolId];
+  if (s.failed) return;
+  if (s.results.find(r => r.step === s.currentStep)) return; // already done
+
+  const plugin = PLUGINS[toolId];
+  const stepDef = plugin.steps[s.currentStep - 1];
+
+  if (action === 'success') {
+    s.results.push({
+      step: s.currentStep,
+      ok: true,
+      command: stepDef.command,
+      output: '[操作员确认执行成功]',
+      error: null,
+    });
+    if (s.currentStep < 4) {
+      s.currentStep++;
+    }
+  } else if (action === 'fail') {
+    s.results.push({
+      step: s.currentStep,
+      ok: false,
+      command: stepDef.command,
+      output: null,
+      error: '[操作员确认执行失败 — 需回滚]',
+    });
+    s.failed = true;
+  }
+
+  // Re-render this tool's panel
+  const panel = $(`#install-panel-${toolId}`);
+  if (panel) {
+    panel.innerHTML = buildInstallPanelHTML(toolId);
+    // Re-bind
+    panel.querySelectorAll('.btn-step').forEach(btn => {
+      btn.addEventListener('click', () => handleStepAction(toolId, btn.dataset.action));
+    });
+    panel.querySelector('.btn-fail-rollback')?.addEventListener('click', function() {
+      alert('回滚命令（请在客户机器上手动执行）：\n' + this.dataset.rollback);
+    });
+    const btnDone = $(`#btnDone-${toolId}`);
+    if (btnDone) btnDone.addEventListener('click', () => markToolDone(toolId));
+  }
+
+  updateStepPills(toolId);
+}
+
+function updateStepPills(toolId) {
+  const s = state.installState[toolId];
+  const pills = $$(`#tab-step-install .step-pill`);
+  pills.forEach(pill => {
+    const stepNum = parseInt(pill.dataset.step, 10);
+    pill.className = 'step-pill';
+    if (stepNum < s.currentStep || (s.failed && stepNum > s.currentStep)) {
+      pill.classList.add('done');
+    } else if (stepNum === s.currentStep && !s.failed) {
+      pill.classList.add('active');
+    } else if (s.failed && stepNum === s.currentStep) {
+      pill.classList.add('failed');
+    }
+  });
+}
+
+// =====================================================================
+// ④ 生成报告（纯前端 Markdown 渲染，调用报告/清单生成逻辑）
+// =====================================================================
+function renderReportOutput() {
+  const reportLines = [];
+  const checklistLines = [];
+  const now = new Date().toLocaleString('zh-CN');
+
+  // Summary for all tools
+  reportLines.push('# AI 工具安装服务报告（汇总）');
+  reportLines.push('');
+  reportLines.push(`**生成时间**：${now}`);
+  reportLines.push(`**服务类型**：远程安装服务（操作员远程指导，客户机器上执行）`);
+  reportLines.push('');
+  reportLines.push('| 工具 | 状态 | 完成步骤 | 回滚 |');
+  reportLines.push('|------|------|---------|------|');
+
+  for (const id of state.selectedTools) {
+    const plugin = PLUGINS[id];
+    const s = state.installState[id];
+    const allOk = s.results.length === 4 && s.results.every(r => r.ok);
+    const icon = allOk ? '✅' : s.failed ? '❌' : '🔄';
+    reportLines.push(`| ${escapeMd(plugin.name)} | ${icon} ${allOk ? '成功' : s.failed ? '失败' : '进行中'} | ${s.results.length}/4 | ${s.results.some(r=>r.error) ? '是' : '否'} |`);
+  }
+  reportLines.push('');
+
+  // Per-tool detail
+  for (const id of state.selectedTools) {
+    const plugin = PLUGINS[id];
+    const s = state.installState[id];
+    reportLines.push(`---`);
+    reportLines.push('');
+    reportLines.push(`## ${escapeMd(plugin.name)}（${id}）`);
+    reportLines.push('');
+    for (const r of s.results) {
+      const stepDef = plugin.steps[r.step - 1];
+      const status = r.ok ? '✅ 成功' : '❌ 失败';
+      reportLines.push(`### 步骤 ${r.step}：${escapeMd(stepDef.name)} — ${status}`);
+      reportLines.push(`- **命令**：\`${escapeMd(r.command)}\``);
+      if (r.output) reportLines.push(`- **输出**：\`${escapeMd(r.output)}\``);
+      if (r.error) reportLines.push(`- **错误**：\`${escapeMd(r.error)}\``);
+      reportLines.push('');
+    }
+    if (s.failed) {
+      const failedResult = s.results.find(r => !r.ok);
+      if (failedResult) {
+        const failedStepDef = plugin.steps[failedResult.step - 1];
+        reportLines.push('### 回滚');
+        reportLines.push('');
+        if (failedStepDef.rollback_command && failedStepDef.rollback_command !== '无') {
+          reportLines.push(`\`\`\`bash\n${failedStepDef.rollback_command}\n\`\`\``);
+        }
+        reportLines.push('');
+      }
+    }
+  }
+
+  // Pricing
+  reportLines.push('---');
+  reportLines.push('');
+  reportLines.push('## 服务定价（建议价，待用户定）');
+  reportLines.push('');
+  reportLines.push('| 档位 | 包含内容 | 建议价格 |');
+  reportLines.push('|------|---------|---------|');
+  for (const p of PRICING) {
+    const rec = p.recommended ? '（推荐）' : '';
+    reportLines.push(`| ${escapeMd(p.label + rec)} | ${escapeMd(p.note)} | ${escapeMd(p.price + '（建议价，待用户定）')} |`);
+  }
+  reportLines.push('');
+
+  // Checklist
+  checklistLines.push('# 验收清单（汇总）');
+  checklistLines.push('');
+  checklistLines.push('| 工具 | 步骤 | 状态 | 确认 |');
+  checklistLines.push('|------|------|------|------|');
+  for (const id of state.selectedTools) {
+    const plugin = PLUGINS[id];
+    const s = state.installState[id];
+    for (const r of s.results) {
+      const stepDef = plugin.steps[r.step - 1];
+      const status = r.ok ? '✅ 通过' : '❌ 未通过';
+      checklistLines.push(`| ${escapeMd(plugin.name)} | ${r.step}. ${escapeMd(stepDef.name)} | ${status} | ☐ |`);
+    }
+  }
+  checklistLines.push('');
+  checklistLines.push('**安装工程师**：_________________  **客户**：_________________');
+  checklistLines.push('');
+  checklistLines.push('**日期**：_________________');
+
+  $('#reportOutput').value = reportLines.join('\n') + '\n\n---\n\n' + checklistLines.join('\n');
+}
+
+// Download buttons
+$('#btnDownloadReport').addEventListener('click', () => {
+  downloadText($('#reportOutput').value, '安装报告.md');
+});
+
+$('#btnDownloadChecklist').addEventListener('click', () => {
+  const text = $('#reportOutput').value;
+  // Extract checklist section (after ---)
+  const parts = text.split('---');
+  const checklistSection = parts.length >= 3 ? parts.slice(2).join('---').trim() : text;
+  downloadText(checklistSection, '验收清单.md');
+});
+
+function downloadText(content, filename) {
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+$('#btnReset').addEventListener('click', () => {
+  state.selectedTools = [];
+  state.authChecks = { auth1:false, auth2:false, auth3:false, auth4:false };
+  state.installState = {};
+  ['auth1','auth2','auth3','auth4'].forEach(id => $(`#${id}`).checked = false);
+  $('#btnToAuth').disabled = true;
+  updateToolSelectionUI();
+  updatePricing();
+  showTab('select');
+});
+
+// =====================================================================
+// 通用工具
+// =====================================================================
+function escapeHtml(str) {
+  if (str == null) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function escapeMd(text) {
+  if (text == null) return '';
+  return String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+}
+
+// =====================================================================
+// 初始化
+// =====================================================================
+renderToolGrid();
+updatePricing();
+</script>
+</body>
+</html>
