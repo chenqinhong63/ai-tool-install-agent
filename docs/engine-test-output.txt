@@ -1,0 +1,149 @@
+============================================================
+TEST 1: run("test-demo") — 验证失败分支
+============================================================
+[run] 开始执行工具：Test Demo（test-demo）
+[run]  步骤 1/4 [detect] 检测
+[run]    命令：echo 'detect-ok'
+[run]    输出：detect-ok
+[run]    ✓ 成功
+[run]  步骤 2/4 [install] 安装
+[run]    命令：echo 'install-ok'
+[run]    输出：install-ok
+[run]    ✓ 成功
+[run]  步骤 3/4 [configure] 配置
+[run]    命令：echo 'configure-ok'
+[run]    输出：configure-ok
+[run]    ✓ 成功
+[run]  步骤 4/4 [verify] 验证（故意失败）
+[run]    命令：false
+[run]    错误：命令以非零退出码 1 结束
+[run]    ✗ 失败，停止执行
+[run] 完成：Test Demo — 在第 4 步失败
+
+[TEST 1 RESULT]
+{
+  "tool_id": "test-demo",
+  "tool_name": "Test Demo",
+  "success": false,
+  "completed_at_step": 4,
+  "step_results": [
+    {
+      "order": 1,
+      "step_type": "detect",
+      "name": "检测",
+      "ok": true,
+      "detail": "成功",
+      "command": "echo 'detect-ok'",
+      "output": "detect-ok",
+      "error": null
+    },
+    {
+      "order": 2,
+      "step_type": "install",
+      "name": "安装",
+      "ok": true,
+      "detail": "成功",
+      "command": "echo 'install-ok'",
+      "output": "install-ok",
+      "error": null
+    },
+    {
+      "order": 3,
+      "step_type": "configure",
+      "name": "配置",
+      "ok": true,
+      "detail": "成功",
+      "command": "echo 'configure-ok'",
+      "output": "configure-ok",
+      "error": null
+    },
+    {
+      "order": 4,
+      "step_type": "verify",
+      "name": "验证（故意失败）",
+      "ok": false,
+      "detail": "命令以非零退出码 1 结束",
+      "command": "false",
+      "output": null,
+      "error": "命令以非零退出码 1 结束"
+    }
+  ],
+  "rollback_executed": true,
+  "rollback_output": null,
+  "error": "步骤 4 [verify] 验证（故意失败） 失败：命令以非零退出码 1 结束"
+}
+
+============================================================
+TEST 2: run("claude-code", {dryRun: true}) — 验证全流程 dryRun
+============================================================
+[dryRun] 开始执行工具：Claude Code（claude-code）（仅打印，不执行）
+[dryRun]  步骤 1/4 [detect] 检测 Node.js 和 npm 环境
+[dryRun]    命令：node --version && npm --version
+[dryRun]    输出：[dryRun] 将执行命令：node --version && npm --version
+[dryRun]    ✓ 成功
+[dryRun]  步骤 2/4 [install] 全局安装 Claude Code
+[dryRun]    命令：npm install -g @anthropic-ai/claude-code
+[dryRun]    输出：[dryRun] 将执行命令：npm install -g @anthropic-ai/claude-code
+[dryRun]    ✓ 成功
+[dryRun]  步骤 3/4 [configure] 确认 PATH 配置
+[dryRun]    命令：which claude || where claude
+[dryRun]    输出：[dryRun] 将执行命令：which claude || where claude
+[dryRun]    ✓ 成功
+[dryRun]  步骤 4/4 [verify] 验证安装
+[dryRun]    命令：claude --version
+[dryRun]    输出：[dryRun] 将执行命令：claude --version
+[dryRun]    ✓ 成功
+[dryRun] 完成：Claude Code — 全部成功
+
+[TEST 2 RESULT]
+{
+  "tool_id": "claude-code",
+  "tool_name": "Claude Code",
+  "success": true,
+  "completed_at_step": 4,
+  "step_results": [
+    {
+      "order": 1,
+      "step_type": "detect",
+      "name": "检测 Node.js 和 npm 环境",
+      "ok": true,
+      "detail": "成功",
+      "command": "node --version && npm --version",
+      "output": "[dryRun] 将执行命令：node --version && npm --version",
+      "error": null
+    },
+    {
+      "order": 2,
+      "step_type": "install",
+      "name": "全局安装 Claude Code",
+      "ok": true,
+      "detail": "成功",
+      "command": "npm install -g @anthropic-ai/claude-code",
+      "output": "[dryRun] 将执行命令：npm install -g @anthropic-ai/claude-code",
+      "error": null
+    },
+    {
+      "order": 3,
+      "step_type": "configure",
+      "name": "确认 PATH 配置",
+      "ok": true,
+      "detail": "成功",
+      "command": "which claude || where claude",
+      "output": "[dryRun] 将执行命令：which claude || where claude",
+      "error": null
+    },
+    {
+      "order": 4,
+      "step_type": "verify",
+      "name": "验证安装",
+      "ok": true,
+      "detail": "成功",
+      "command": "claude --version",
+      "output": "[dryRun] 将执行命令：claude --version",
+      "error": null
+    }
+  ],
+  "rollback_executed": false,
+  "rollback_output": null,
+  "error": "无"
+}
