@@ -1,0 +1,75 @@
+# Claude Code 插件配置
+# 遵循通用四步模板：detect → install → configure → verify
+
+tool_id: "claude-code"
+name: "Claude Code"
+category: "cli"
+install_method: "npm"
+
+prerequisites:
+  - name: "Node.js"
+    min_version: "待核实"
+    check_command: "node --version"
+  - name: "npm"
+    min_version: "待核实"
+    check_command: "npm --version"
+
+steps:
+  - order: 1
+    step_type: "detect"
+    name: "检测 Node.js 和 npm 环境"
+    description: >
+      检查客户机器是否已安装 Node.js 和 npm，
+      版本是否满足 @anthropic-ai/claude-code 的要求。
+    command: "node --version && npm --version"
+    expected_output: "Node.js 版本号输出；npm 版本号输出"
+    failure_action: "stop"
+    fallback: []
+    rollback_command: "无"
+    status: "待核实"
+
+  - order: 2
+    step_type: "install"
+    name: "全局安装 Claude Code"
+    description: >
+      通过 npm 全局安装 @anthropic-ai/claude-code。
+    command: "npm install -g @anthropic-ai/claude-code"
+    expected_output: "命令无报错完成"
+    failure_action: "stop"
+    fallback: []
+    rollback_command: "npm uninstall -g @anthropic-ai/claude-code"
+    status: "verified"
+
+  - order: 3
+    step_type: "configure"
+    name: "确认 PATH 配置"
+    description: >
+      确认 claude 命令已在系统 PATH 中可用。
+      如未配置，由客户确认后手动添加到 PATH。
+      若工具需要 API Key，需客户自行在配置文件中填写，
+      智能体不碰、不存、不代填。
+    command: "which claude || where claude"
+    expected_output: "输出 claude 可执行文件路径"
+    failure_action: "stop"
+    fallback: []
+    rollback_command: "无"
+    status: "待核实"
+
+  - order: 4
+    step_type: "verify"
+    name: "验证安装"
+    description: >
+      运行 claude --version 确认工具可正常出版本号。
+    command: "claude --version"
+    expected_output: "输出版本号，如 claude-code x.x.x"
+    failure_action: "stop"
+    fallback: []
+    rollback_command: "npm uninstall -g @anthropic-ai/claude-code"
+    status: "verified"
+
+rollback_command: "npm uninstall -g @anthropic-ai/claude-code"
+
+notes: >
+  安装命令 npm install -g @anthropic-ai/claude-code 已核实。
+  Node.js 最低版本、npm 最低版本、PATH 配置方式尚未核实，
+  均标记为待核实。不编造版本号。
