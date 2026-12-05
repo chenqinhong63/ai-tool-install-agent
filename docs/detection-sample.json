@@ -1,0 +1,62 @@
+{
+  "_note": "本机实测样本",
+  "_machine": "htch-runtime (Docker 容器内 Linux)",
+  "_generated_by": "src/detection/detect.js",
+  "timestamp": "2026-12-05T12:56:19.413Z",
+  "hostname": "htch-runtime",
+  "checks": {
+    "os": {
+      "ok": true,
+      "detail": "Linux 7.0.0-44-generic（x86-64），主机名 htch-runtime",
+      "value": {
+        "platform": "linux",
+        "release": "7.0.0-44-generic",
+        "arch": "x86-64",
+        "hostname": "htch-runtime"
+      }
+    },
+    "node": {
+      "ok": true,
+      "detail": "Node.js 已安装，版本 24.22.1",
+      "value": {
+        "raw_output": "v24.22.1",
+        "version": "24.22.1"
+      }
+    },
+    "docker": {
+      "ok": false,
+      "detail": "docker 命令未找到，Docker 未安装或不在 PATH 中",
+      "value": null
+    },
+    "disk": {
+      "ok": true,
+      "detail": "磁盘剩余空间充足：138.83 GB（≥ 5 GB 阈值）",
+      "value": {
+        "free_gb": 138.83,
+        "threshold_gb": 5,
+        "sufficient": true
+      }
+    },
+    "network": {
+      "ok": true,
+      "detail": "npm 官方源（registry.npmjs.org:443）网络可达；Docker Hub（registry-1.docker.io:443）网络可达",
+      "value": [
+        {
+          "target": "npm 官方源",
+          "host": "registry.npmjs.org",
+          "port": 443,
+          "reachable": true,
+          "detail": "npm 官方源（registry.npmjs.org:443）网络可达"
+        },
+        {
+          "target": "Docker Hub",
+          "host": "registry-1.docker.io",
+          "port": 443,
+          "reachable": true,
+          "detail": "Docker Hub（registry-1.docker.io:443）网络可达"
+        }
+      ]
+    }
+  },
+  "overall_ok": false
+}
