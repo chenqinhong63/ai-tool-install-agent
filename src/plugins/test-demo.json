@@ -1,0 +1,59 @@
+{
+  "tool_id": "test-demo",
+  "name": "Test Demo",
+  "category": "cli",
+  "install_method": "npm",
+  "prerequisites": [],
+  "steps": [
+    {
+      "order": 1,
+      "step_type": "detect",
+      "name": "检测",
+      "description": "模拟检测步骤，echo 输出 ok。",
+      "command": "echo 'detect-ok'",
+      "expected_output": "detect-ok",
+      "failure_action": "stop",
+      "fallback": [],
+      "rollback_command": "无",
+      "status": "verified"
+    },
+    {
+      "order": 2,
+      "step_type": "install",
+      "name": "安装",
+      "description": "模拟安装步骤，echo 输出 installed。",
+      "command": "echo 'install-ok'",
+      "expected_output": "install-ok",
+      "failure_action": "stop",
+      "fallback": [],
+      "rollback_command": "无",
+      "status": "verified"
+    },
+    {
+      "order": 3,
+      "step_type": "configure",
+      "name": "配置",
+      "description": "模拟配置步骤，echo 输出 configured。",
+      "command": "echo 'configure-ok'",
+      "expected_output": "configure-ok",
+      "failure_action": "stop",
+      "fallback": [],
+      "rollback_command": "无",
+      "status": "verified"
+    },
+    {
+      "order": 4,
+      "step_type": "verify",
+      "name": "验证（故意失败）",
+      "description": "模拟验证步骤，使用故意失败的命令以触发失败回滚分支。",
+      "command": "false",
+      "expected_output": "本步永远不会输出，用于触发失败分支",
+      "failure_action": "stop",
+      "fallback": [],
+      "rollback_command": "无",
+      "status": "verified"
+    }
+  ],
+  "rollback_command": "无",
+  "notes": "测试专用插件：前 3 步用 echo 模拟成功，第 4 步 verify 使用 false 命令（永远返回非零退出码）故意失败，用于验证失败分支和回滚逻辑。"
+}

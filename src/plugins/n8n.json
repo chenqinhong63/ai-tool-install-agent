@@ -1,0 +1,75 @@
+{
+  "tool_id": "n8n",
+  "name": "n8n",
+  "category": "server",
+  "install_method": "docker",
+  "prerequisites": [
+    {
+      "name": "Docker",
+      "min_version": "待核实",
+      "check_command": "docker --version && docker info"
+    },
+    {
+      "name": "Node.js",
+      "min_version": "待核实",
+      "check_command": "node --version"
+    }
+  ],
+  "steps": [
+    {
+      "order": 1,
+      "step_type": "detect",
+      "name": "检测 Docker 和 Node.js 环境",
+      "description": "检查 Docker 是否可用。若 Docker 不可用，检查 Node.js 是否满足 npm 安装路径的要求。优先 Docker 路径；无 Docker 时切换 npm 路径。",
+      "command": "docker --version",
+      "expected_output": "Docker 版本号输出",
+      "failure_action": "fallback",
+      "fallback": [
+        "node --version"
+      ],
+      "rollback_command": "无",
+      "status": "待核实"
+    },
+    {
+      "order": 2,
+      "step_type": "install",
+      "name": "安装 n8n（Docker 优先，npm 备选）",
+      "description": "路径 A（Docker，优先）：运行官方 Docker 镜像，端口映射 5678。路径 B（npm，无 Docker 时）：通过 npm 全局安装 n8n。双路径切换条件：docker --version 成功时走路径 A，否则走路径 B。",
+      "command": "待核实",
+      "expected_output": "待核实",
+      "failure_action": "stop",
+      "fallback": [
+        "docker run -d --name n8n -p 5678:5678 n8nio/n8n    # 镜像名和参数待核实",
+        "npm install -g n8n                                   # 包名待核实"
+      ],
+      "rollback_command": "路径 A 回滚：docker rm -f n8n\n路径 B 回滚：npm uninstall -g n8n",
+      "status": "待核实"
+    },
+    {
+      "order": 3,
+      "step_type": "configure",
+      "name": "配置端口与数据目录",
+      "description": "路径 A（Docker）：确认端口 5678 未被其他服务占用。路径 B（npm）：确认 n8n 数据目录已创建且可写。",
+      "command": "待核实",
+      "expected_output": "待核实",
+      "failure_action": "stop",
+      "fallback": [],
+      "rollback_command": "无",
+      "status": "待核实"
+    },
+    {
+      "order": 4,
+      "step_type": "verify",
+      "name": "验证 n8n 可访问",
+      "description": "浏览器打开 http://localhost:5678，确认能看到 n8n 欢迎页面或登录页面。",
+      "command": "待核实",
+      "expected_output": "待核实",
+      "failure_action": "stop",
+      "fallback": [],
+      "rollback_command": "路径 A 回滚：docker rm -f n8n\n路径 B 回滚：npm uninstall -g n8n",
+      "status": "待核实"
+    }
+  ],
+  "rollback_command": "路径 A：docker rm -f n8n；路径 B：npm uninstall -g n8n",
+  "notes": "Docker 优先。镜像名称 n8nio/n8n、npm 包名、Docker 运行参数、Node.js 最低版本均尚未核实，标记为待核实。不要编造版本号和镜像 tag 之外的细节。"
+}
