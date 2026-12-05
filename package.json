@@ -1,0 +1,1 @@
+{"description":"AI 工具安装智能体：帮客户把 Claude Code、n8n、Cursor 装好、配好、验好","license":"MIT","name":"ai-tool-install-agent","private":true,"scripts":{"detect":"node src/detection/detect.js","test":"node tests/e2e-test.js"},"version":"1.0.0"}

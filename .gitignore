@@ -1,0 +1,7 @@
+node_modules/
+docs/detection-report.json
+output/
+.DS_Store
+*.log
+.env
+*.key
